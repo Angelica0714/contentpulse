@@ -1,0 +1,2312 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="lilac">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="theme-color" content="#090d16">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ContentPulse">
+    <title>ContentPulse - Organização & Alarme de Rotina e Conteúdo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+    <!-- Tone.js para o som do despertador sem depender de arquivos externos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- SheetJS para leitura e geração de planilhas Excel (.xlsx, .xls) e CSV -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'ring': 'ring 0.5s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        ring: {
+                            '0%': { transform: 'rotate(-8deg) scale(1.02)' },
+                            '100%': { transform: 'rotate(8deg) scale(1.05)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* =========================================================
+           SISTEMA DE 3 TEMAS: LILÁS (PADRÃO), ESCURO NEUTRO E CLARO
+           ========================================================= */
+        :root, [data-theme="lilac"] {
+            --accent-grad: linear-gradient(135deg, #7c3aed 0%, #c026d3 100%);
+            --accent-grad-hover: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%);
+            --accent-solid: #7c3aed;
+            --accent-border: rgba(139, 92, 246, 0.45);
+            --accent-soft-bg: rgba(139, 92, 246, 0.18);
+            --accent-soft-text: #c4b5fd;
+            --banner-bg: linear-gradient(135deg, rgba(46, 16, 101, 0.92) 0%, #0f172a 55%, rgba(74, 4, 78, 0.65) 100%);
+        }
+
+        [data-theme="neutral"] {
+            --accent-grad: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+            --accent-grad-hover: linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%);
+            --accent-solid: #0284c7;
+            --accent-border: rgba(56, 189, 248, 0.45);
+            --accent-soft-bg: rgba(14, 165, 233, 0.16);
+            --accent-soft-text: #7dd3fc;
+            --banner-bg: linear-gradient(135deg, #0c192c 0%, #111827 55%, #0f172a 100%);
+        }
+
+        [data-theme="light"] {
+            --accent-grad: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            --accent-grad-hover: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
+            --accent-solid: #4f46e5;
+            --accent-border: rgba(79, 70, 229, 0.35);
+            --accent-soft-bg: rgba(79, 70, 229, 0.1);
+            --accent-soft-text: #4338ca;
+            --banner-bg: linear-gradient(135deg, #eef2ff 0%, #ffffff 55%, #f5f3ff 100%);
+        }
+
+        .brand-gradient-bg {
+            background-image: var(--accent-grad) !important;
+        }
+        .brand-gradient-btn {
+            background-image: var(--accent-grad) !important;
+            color: #ffffff !important;
+        }
+        .brand-gradient-btn:hover {
+            background-image: var(--accent-grad-hover) !important;
+        }
+        .brand-banner {
+            background-image: var(--banner-bg) !important;
+            border-color: var(--accent-border) !important;
+        }
+        .brand-accent-text {
+            color: var(--accent-soft-text) !important;
+        }
+        .brand-active-chip {
+            background-color: var(--accent-solid) !important;
+            border-color: var(--accent-solid) !important;
+            color: #ffffff !important;
+        }
+        .brand-selected-day {
+            background-color: var(--accent-soft-bg) !important;
+            border-color: var(--accent-solid) !important;
+        }
+
+        /* Ajustes específicos para o tema Escuro Neutro */
+        [data-theme="neutral"] body {
+            background-color: #09090b !important;
+        }
+        [data-theme="neutral"] header {
+            background-color: rgba(18, 18, 22, 0.88) !important;
+            border-color: #27272a !important;
+        }
+
+        /* Ajustes específicos para o tema Claro / Branco */
+        [data-theme="light"] body {
+            background-color: #f1f5f9 !important;
+            color: #0f172a !important;
+        }
+        [data-theme="light"] header {
+            background-color: rgba(255, 255, 255, 0.92) !important;
+            border-color: #e2e8f0 !important;
+        }
+        [data-theme="light"] .bg-slate-900,
+        [data-theme="light"] .bg-slate-900\/90,
+        [data-theme="light"] .bg-slate-900\/80,
+        [data-theme="light"] .bg-slate-900\/70,
+        [data-theme="light"] .bg-slate-900\/60,
+        [data-theme="light"] .bg-slate-900\/50,
+        [data-theme="light"] .bg-slate-900\/40 {
+            background-color: #ffffff !important;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        [data-theme="light"] .bg-slate-950,
+        [data-theme="light"] .bg-slate-950\/80 {
+            background-color: #f8fafc !important;
+        }
+        [data-theme="light"] .bg-slate-800,
+        [data-theme="light"] .bg-slate-800\/80 {
+            background-color: #e2e8f0 !important;
+        }
+        [data-theme="light"] .border-slate-800,
+        [data-theme="light"] .border-slate-800\/80,
+        [data-theme="light"] .border-slate-800\/60,
+        [data-theme="light"] .border-slate-700,
+        [data-theme="light"] .border-slate-700\/60 {
+            border-color: #cbd5e1 !important;
+        }
+        [data-theme="light"] .text-white {
+            color: #0f172a !important;
+        }
+        [data-theme="light"] .brand-gradient-btn,
+        [data-theme="light"] .brand-gradient-btn *,
+        [data-theme="light"] .brand-active-chip,
+        [data-theme="light"] .brand-gradient-bg i {
+            color: #ffffff !important;
+        }
+        [data-theme="light"] .text-slate-100,
+        [data-theme="light"] .text-slate-200 {
+            color: #1e293b !important;
+        }
+        [data-theme="light"] .text-slate-300 {
+            color: #334155 !important;
+        }
+        [data-theme="light"] .text-slate-400,
+        [data-theme="light"] .text-slate-500 {
+            color: #64748b !important;
+        }
+        [data-theme="light"] .text-fuchsia-300 {
+            color: #6d28d9 !important;
+        }
+        [data-theme="light"] .text-emerald-300 {
+            color: #047857 !important;
+        }
+        [data-theme="light"] .text-amber-300 {
+            color: #b45309 !important;
+        }
+        [data-theme="light"] .text-violet-200,
+        [data-theme="light"] .text-violet-300 {
+            color: #4338ca !important;
+        }
+        [data-theme="light"] .bg-emerald-950\/30 {
+            background-color: #ecfdf5 !important;
+        }
+        [data-theme="light"] .bg-amber-950\/20 {
+            background-color: #fffbeb !important;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-violet-500 selection:text-white transition-colors duration-200">
+
+    <!-- =====================================================================
+         TELA DE ATIVAÇÃO / LICENÇA DO CLIENTE
+         ===================================================================== -->
+    <div id="licenseGateModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/95 backdrop-blur-2xl">
+        <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+            <div class="relative z-10 text-center">
+                <div class="w-16 h-16 mx-auto mb-4 rounded-2xl brand-gradient-bg flex items-center justify-center shadow-lg">
+                    <i class="ph-fill ph-alarm text-white text-3xl"></i>
+                </div>
+
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-violet-500/15 brand-accent-text border border-violet-500/30 mb-3">
+                    <i class="ph-fill ph-lock-key"></i> Acesso Exclusivo para Assinantes
+                </span>
+
+                <h2 class="font-display font-extrabold text-2xl text-white mb-2">
+                    Bem-vindo ao ContentPulse
+                </h2>
+                <p class="text-xs sm:text-sm text-slate-400 mb-6">
+                    Organize seus canais, sua rotina de trabalho em casa e receba alertas sonoros para nunca perder o horário de entrega ou pausa.
+                </p>
+
+                <form id="licenseForm" class="space-y-3 text-left">
+                    <div>
+                        <label for="licenseCodeInput" class="block text-xs font-medium text-slate-300 mb-1.5">
+                            Código de Ativação
+                        </label>
+                        <div class="relative">
+                            <i class="ph ph-key absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="licenseCodeInput" required autocomplete="off" placeholder="Digite o código recebido na compra"
+                                class="w-full bg-slate-950 border border-slate-700 focus:border-violet-500 rounded-xl pl-10 pr-4 py-3 text-sm text-white uppercase tracking-wider placeholder-slate-500 outline-none transition">
+                        </div>
+                        <p id="licenseErrorMsg" class="hidden text-xs text-rose-400 mt-1.5 font-medium">
+                            Código inválido. Verifique o código enviado no seu e-mail de compra.
+                        </p>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 px-4 rounded-xl brand-gradient-btn font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                        <i class="ph-bold ph-lock-open text-lg"></i>
+                        Liberar Meu Acesso
+                    </button>
+                </form>
+
+                <div class="mt-6 pt-5 border-t border-slate-800/80 space-y-2.5">
+                    <p class="text-xs text-slate-400">Ainda não tem seu código de acesso?</p>
+                    <button type="button" onclick="openCheckoutLink()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 font-semibold text-xs flex items-center justify-center gap-2 transition">
+                        <i class="ph-bold ph-shopping-cart"></i>
+                        Adquirir Licença / Assinar Agora
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navbar Superior -->
+    <header class="sticky top-0 z-30 backdrop-blur-xl bg-slate-900/80 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 shrink-0">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl brand-gradient-bg flex items-center justify-center shadow-lg">
+                    <i class="ph-fill ph-alarm text-white text-lg sm:text-xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-display font-bold text-base sm:text-lg tracking-tight text-white">
+                            ContentPulse
+                        </h1>
+                        <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            <i class="ph-fill ph-seal-check"></i> PRO
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 hidden md:block">Rotina, Contas &amp; Alarme Inteligente</p>
+                </div>
+            </div>
+
+            <!-- Controles: Seletor de Tema, Ajuda, Excel, Som e Relógio -->
+            <div class="flex items-center gap-1.5 sm:gap-2.5">
+                <!-- Seletor de 3 Cores / Temas -->
+                <div class="flex items-center bg-slate-950 border border-slate-800 rounded-xl p-1 gap-1" title="Escolher cor do aplicativo">
+                    <button type="button" id="themeBtn-lilac" onclick="setAppTheme('lilac')" class="px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition" title="Tema Lilás">
+                        <span class="w-2.5 h-2.5 rounded-full bg-violet-500 inline-block"></span>
+                        <span class="hidden xl:inline">Lilás</span>
+                    </button>
+                    <button type="button" id="themeBtn-neutral" onclick="setAppTheme('neutral')" class="px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition" title="Tema Escuro Neutro">
+                        <span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span>
+                        <span class="hidden xl:inline">Neutro</span>
+                    </button>
+                    <button type="button" id="themeBtn-light" onclick="setAppTheme('light')" class="px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 transition" title="Tema Claro / Branco">
+                        <span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-400 inline-block"></span>
+                        <span class="hidden xl:inline">Claro</span>
+                    </button>
+                </div>
+
+                <button type="button" onclick="openHelpModal()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60 text-xs font-medium text-slate-300 transition active:scale-95" title="Ver guia rápido e como instalar no celular">
+                    <i class="ph-fill ph-question brand-accent-text text-base"></i>
+                    <span class="hidden lg:inline">Como Usar</span>
+                </button>
+
+                <button type="button" onclick="openExcelModal()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-semibold text-emerald-300 transition active:scale-95" title="Importar ou Baixar Planilha Excel (.xlsx / .csv)">
+                    <i class="ph-fill ph-microsoft-excel-logo text-emerald-400 text-base"></i>
+                    <span class="hidden sm:inline">Excel</span>
+                </button>
+
+                <button type="button" id="testSoundBtn" onclick="testAlarmSound()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/60 text-xs font-medium text-slate-300 transition active:scale-95" title="Testar som e ativar áudio">
+                    <i id="audioStatusIcon" class="ph-fill ph-speaker-high brand-accent-text text-base"></i>
+                    <span class="hidden lg:inline">Som</span>
+                </button>
+
+                <div class="text-right bg-slate-900 px-2.5 sm:px-3 py-1 rounded-xl border border-slate-800 shrink-0">
+                    <div id="liveClock" class="font-display font-bold text-xs sm:text-base text-white tabular-nums tracking-wider">
+                        00:00:00
+                    </div>
+                    <div id="liveDate" class="text-[9px] sm:text-[10px] text-slate-400 uppercase tracking-wider">
+                        Carregando...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- Banner do Próximo Alarme / Tarefa em Execução -->
+        <section id="nextAlarmBanner" class="brand-banner mb-6 rounded-3xl border p-5 sm:p-6 shadow-xl relative overflow-hidden">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+                <div class="flex items-start sm:items-center gap-4">
+                    <div id="bannerIconBox" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-violet-500/20 border border-violet-400/30 flex items-center justify-center shrink-0">
+                        <i class="ph-duotone ph-bell-ringing brand-accent-text text-2xl sm:text-3xl"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                            <span id="bannerBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-500/20 brand-accent-text border border-violet-500/30">
+                                <span class="w-1.5 h-1.5 rounded-full bg-violet-400 animate-ping"></span>
+                                Próximo Bloco Contínuo
+                            </span>
+                            <span id="bannerDayBadge" class="text-xs font-medium text-slate-400"></span>
+                        </div>
+                        <h2 id="nextTaskTitle" class="font-display font-bold text-lg sm:text-xl text-white">
+                            Nenhuma tarefa agendada
+                        </h2>
+                        <p id="nextTaskMeta" class="text-sm text-slate-400 mt-0.5">
+                            Adicione uma demanda ou importe sua planilha do Excel.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between md:justify-end gap-4 pt-3 md:pt-0 border-t md:border-t-0 border-slate-800/80">
+                    <div id="bannerActionArea"></div>
+                    <div class="text-left md:text-right">
+                        <span id="countdownLabel" class="text-xs text-slate-400 block">Dispara em</span>
+                        <span id="nextCountdown" class="font-display font-extrabold text-2xl sm:text-3xl brand-accent-text tabular-nums">
+                            --:--:--
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Seletor de Dias da Semana (Calendário Contínuo) -->
+        <section class="mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                    <i class="ph-fill ph-calendar-blank brand-accent-text text-sm"></i>
+                    Calendário Semanal Contínuo
+                </h3>
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="resetWeeklyCycle()" class="text-xs text-slate-400 hover:text-violet-300 flex items-center gap-1 transition" title="Reiniciar marcações da semana manualmente">
+                        <i class="ph ph-arrows-clockwise"></i>
+                        Reiniciar Semana
+                    </button>
+                    <button type="button" onclick="clearAllTasks()" class="text-xs text-slate-500 hover:text-rose-300 flex items-center gap-1 transition" title="Limpar todos os blocos da agenda">
+                        <i class="ph ph-trash"></i>
+                        Limpar Tudo
+                    </button>
+                </div>
+            </div>
+            <div id="dayTabs" class="grid grid-cols-7 gap-1.5 sm:gap-2.5">
+                <!-- Dias renderizados via JS -->
+            </div>
+        </section>
+
+        <!-- Grid Principal: Formulário (Esquerda) + Lista de Tarefas (Direita) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Coluna Esquerda: Criar / Editar Tarefa / Bloco de Horário -->
+            <div id="formCard" class="lg:col-span-4 bg-slate-900/90 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl transition">
+                <div class="flex items-center justify-between mb-5">
+                    <div class="flex items-center gap-2.5">
+                        <i id="formHeaderIcon" class="ph-fill ph-plus-circle brand-accent-text text-xl"></i>
+                        <h3 id="formHeaderTitle" class="font-display font-bold text-base text-white">Novo Bloco na Agenda</h3>
+                    </div>
+                    <button type="button" id="cancelEditBtn" onclick="cancelEdit()" class="hidden text-xs font-semibold text-slate-400 hover:text-rose-300 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 transition">
+                        Cancelar
+                    </button>
+                </div>
+
+                <form id="taskForm" class="space-y-4">
+                    <!-- Dia da Semana -->
+                    <div>
+                        <label for="dayInput" class="block text-xs font-medium text-slate-400 mb-1.5">Dia da Semana (Recorrente)</label>
+                        <select id="dayInput" class="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
+                            <option value="1">Segunda-feira</option>
+                            <option value="2">Terça-feira</option>
+                            <option value="3">Quarta-feira</option>
+                            <option value="4">Quinta-feira</option>
+                            <option value="5">Sexta-feira</option>
+                            <option value="6">Sábado</option>
+                            <option value="0">Domingo</option>
+                        </select>
+                    </div>
+
+                    <!-- Conta / Canal / Área -->
+                    <div>
+                        <label for="clientInput" class="block text-xs font-medium text-slate-400 mb-1.5">Conta / Canal ou Área</label>
+                        <div class="relative">
+                            <i class="ph ph-broadcast absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="clientInput" list="clientSuggestions" required placeholder="Ex: Canal YouTube ou Rotina Pessoal"
+                                class="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition">
+                            <datalist id="clientSuggestions"></datalist>
+                        </div>
+                    </div>
+
+                    <!-- Tarefa / Ação -->
+                    <div>
+                        <label for="titleInput" class="block text-xs font-medium text-slate-400 mb-1.5">Tarefa / Ação (Ex: Roteiro, Almoço)</label>
+                        <div class="relative">
+                            <i class="ph ph-list-checks absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="titleInput" list="taskSuggestions" required placeholder="Ex: Roteiro e gravação de vídeo"
+                                class="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition">
+                            <datalist id="taskSuggestions"></datalist>
+                        </div>
+                    </div>
+
+                    <!-- Plataforma / Categoria -->
+                    <div>
+                        <label for="categoryInput" class="block text-xs font-medium text-slate-400 mb-1.5">Plataforma / Categoria</label>
+                        <select id="categoryInput" class="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition">
+                            <option value="youtube">▶️ YouTube</option>
+                            <option value="tiktok">🎵 TikTok</option>
+                            <option value="instagram">📸 Instagram / Reels</option>
+                            <option value="facebook">📘 Facebook</option>
+                            <option value="etsy">🛍️ Etsy / Loja</option>
+                            <option value="forum">💬 Fórum / Comunidade</option>
+                            <option value="trabalho">💼 Trabalho / Atendimento Geral</option>
+                            <option value="refeicao">🍽️ Refeição / Pausa (Almoço / Café)</option>
+                            <option value="estudo">📚 Estudo / Planejamento</option>
+                            <option value="carrossel">🖼️ Carrossel / Post Feed</option>
+                            <option value="stories">📱 Sequência de Stories</option>
+                            <option value="ads">🚀 Tráfego Pago / Campanha</option>
+                            <option value="copy">✍️ Roteiro / Copywriting</option>
+                        </select>
+                    </div>
+
+                    <!-- Horário Início e Fim -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="startTimeInput" class="block text-xs font-medium text-slate-400 mb-1.5">Início (Alarme)</label>
+                            <input type="time" id="startTimeInput" required
+                                class="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none transition">
+                        </div>
+                        <div>
+                            <label for="endTimeInput" class="block text-xs font-medium text-slate-400 mb-1.5">Término</label>
+                            <input type="time" id="endTimeInput" required
+                                class="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none transition">
+                        </div>
+                    </div>
+
+                    <!-- Observações -->
+                    <div>
+                        <label for="notesInput" class="block text-xs font-medium text-slate-400 mb-1.5">Observações (Opcional)</label>
+                        <input type="text" id="notesInput" placeholder="Ex: Foco total ou pausa obrigatória"
+                            class="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none transition">
+                    </div>
+
+                    <!-- Botões Rápidos de Tempo -->
+                    <div>
+                        <span class="block text-[11px] text-slate-500 mb-1.5">Atalho rápido para hoje (bloco de 1h):</span>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="setQuickTime(1)" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 transition">+1 min</button>
+                            <button type="button" onclick="setQuickTime(15)" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 transition">+15 min</button>
+                            <button type="button" onclick="setQuickTime(60)" class="flex-1 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 transition">+1 hora</button>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="w-full mt-2 py-3 px-4 rounded-xl brand-gradient-btn font-semibold text-sm shadow-lg flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                        <i id="submitBtnIcon" class="ph-bold ph-alarm"></i>
+                        <span id="submitBtnText">Salvar no Calendário</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Coluna Direita: Filtros por Conta, Plataforma, Busca e Lista de Tarefas -->
+            <div class="lg:col-span-8 space-y-4">
+                
+                <!-- Barra de Busca & Filtro por Plataforma -->
+                <div class="bg-slate-900/60 border border-slate-800/80 p-3.5 rounded-2xl space-y-3">
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <div class="relative flex-1">
+                            <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="searchInput" oninput="setSearchQuery(this.value)" placeholder="Buscar por tarefa (ex: roteiro, almoço) ou canal..."
+                                class="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-xl pl-10 pr-4 py-2 text-xs text-white placeholder-slate-500 outline-none transition">
+                        </div>
+
+                        <select id="platformFilterSelect" onchange="setPlatformFilter(this.value)" class="bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-xl px-3 py-2 text-xs font-medium text-slate-200 outline-none transition">
+                            <option value="ALL">Todas as Categorias</option>
+                            <option value="youtube">YouTube</option>
+                            <option value="tiktok">TikTok</option>
+                            <option value="instagram">Instagram</option>
+                            <option value="facebook">Facebook</option>
+                            <option value="etsy">Etsy</option>
+                            <option value="forum">Fórum</option>
+                            <option value="trabalho">Trabalho Geral</option>
+                            <option value="refeicao">Refeição / Pausa</option>
+                            <option value="estudo">Estudo / Planejamento</option>
+                        </select>
+
+                        <span id="taskCounter" class="self-center text-xs font-medium text-slate-400 bg-slate-800 px-3 py-2 rounded-xl shrink-0">
+                            0 blocos
+                        </span>
+                    </div>
+
+                    <!-- Chips de Filtro por Conta / Canal -->
+                    <div id="clientFilters" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
+
+                <!-- Lista de Cards de Tarefas -->
+                <div id="taskList" class="space-y-3.5">
+                    <!-- Tarefas renderizadas dinamicamente via JS -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL DE DESPERTADOR TOCANDO -->
+    <div id="alarmModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/90 backdrop-blur-xl">
+        <div class="max-w-md w-full bg-slate-900 border-2 border-violet-500 rounded-3xl p-6 sm:p-8 text-center shadow-2xl relative overflow-hidden">
+            <div class="w-20 h-20 mx-auto mb-5 rounded-full bg-violet-500/20 border border-violet-400/50 flex items-center justify-center animate-ring">
+                <i class="ph-fill ph-alarm text-4xl brand-accent-text"></i>
+            </div>
+
+            <span id="modalClientBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30 mb-2">
+                @conta_cliente
+            </span>
+
+            <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-white mb-2">
+                Hora de Começar!
+            </h2>
+            
+            <p id="modalTaskTitle" class="text-base sm:text-lg font-medium text-slate-200 mb-1">
+                Título da Tarefa
+            </p>
+            <p id="modalTaskNotes" class="text-xs text-slate-300 italic mb-1 hidden"></p>
+            <p id="modalTaskTime" class="text-sm brand-accent-text font-semibold mb-2">
+                Bloco: 10:00 às 11:00
+            </p>
+            <p class="text-xs text-slate-400 mb-6">
+                Confirme se você está iniciando agora. Caso não confirme em 3 min, o sistema reagendará no próximo horário livre com prioridade máxima.
+            </p>
+
+            <!-- Botões de Ação do Despertador -->
+            <div class="space-y-3 relative z-10">
+                <button type="button" onclick="confirmStartingTask()" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-95">
+                    <i class="ph-bold ph-play-circle text-xl"></i>
+                    Confirmar: Estou Fazendo Agora!
+                </button>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" onclick="snoozeAlarm(5)" class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition active:scale-95">
+                        <i class="ph-bold ph-clock-clockwise text-base text-amber-400"></i>
+                        Soneca (+5 min)
+                    </button>
+                    <button type="button" onclick="rescheduleMissedTaskFromModal()" class="py-3 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition active:scale-95">
+                        <i class="ph-bold ph-fast-forward text-base"></i>
+                        Priorizar Próx. Livre
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE IMPORTAÇÃO / EXPORTAÇÃO EXCEL (.XLSX / .CSV) -->
+    <div id="excelModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+        <div class="max-w-lg w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-400">
+                        <i class="ph-fill ph-microsoft-excel-logo text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-white">Organizar via Excel / Planilha</h3>
+                        <p class="text-xs text-slate-400">Baixe o modelo pronto ou suba sua planilha preenchida</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeExcelModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-sm text-slate-300">
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+                    <p class="font-semibold text-white text-xs uppercase tracking-wider">1. Baixar Planilha Excel Modelo (Pronta para Preencher)</p>
+                    <p class="text-xs text-slate-400">Ideal para preencher suas contas, horários de trabalho e pausas no Excel antes de importar aqui:</p>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                        <button type="button" onclick="downloadExcelTemplateXLSX()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold transition">
+                            <i class="ph-bold ph-file-xls text-base"></i>
+                            Baixar Planilha Excel (.xlsx)
+                        </button>
+                        <button type="button" onclick="exportCurrentScheduleCSV()" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">
+                            <i class="ph-bold ph-export"></i>
+                            Exportar Agenda Atual (.csv)
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <p class="font-semibold text-white text-xs uppercase tracking-wider">2. Enviar Planilha Preenchida</p>
+                        <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                            <input type="checkbox" id="replaceOnImportCheckbox" checked class="rounded border-slate-700 bg-slate-900">
+                            Substituir agenda atual
+                        </label>
+                    </div>
+                    <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-slate-700 hover:border-emerald-500/60 rounded-2xl cursor-pointer bg-slate-900/50 hover:bg-slate-900 transition">
+                        <i class="ph-duotone ph-upload-simple text-3xl text-emerald-400 mb-1"></i>
+                        <span class="text-xs font-medium text-slate-300">Clique para selecionar seu arquivo .XLSX, .XLS ou .CSV</span>
+                        <span class="text-[11px] text-slate-500 mt-0.5">Carrega automaticamente todos os dias, contas e tarefas</span>
+                        <input type="file" id="csvFileInput" accept=".xlsx,.xls,.csv,.txt" class="hidden" onchange="handleSpreadsheetUpload(event)">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE GUIA RÁPIDO ("COMO USAR & INSTALAR NO CELULAR") -->
+    <div id="helpModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+        <div class="max-w-lg w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-fuchsia-500/20 flex items-center justify-center text-fuchsia-400">
+                        <i class="ph-fill ph-sparkle text-2xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-white">Guia Rápido ContentPulse</h3>
+                        <p class="text-xs text-slate-400">Como organizar sua rotina no PC e no celular</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeHelpModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs sm:text-sm text-slate-300">
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex gap-3">
+                    <span class="w-6 h-6 rounded-full brand-gradient-bg text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <div>
+                        <p class="font-semibold text-white">Preencha sua planilha ou crie blocos</p>
+                        <p class="text-xs text-slate-400 mt-0.5">Clique em <strong>Excel</strong> no topo para baixar a planilha modelo (.xlsx), preencha com seus canais e horários de pausa/refeição e envie de volta.</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex gap-3">
+                    <span class="w-6 h-6 rounded-full brand-gradient-bg text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <div>
+                        <p class="font-semibold text-white">Ative o som do despertador</p>
+                        <p class="text-xs text-slate-400 mt-0.5">Clique em <strong>Som</strong> no topo da tela para testar e liberar o alerta sonoro no navegador.</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex gap-3">
+                    <span class="w-6 h-6 rounded-full brand-gradient-bg text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                    <div>
+                        <p class="font-semibold text-white">Como usar como App no Celular</p>
+                        <p class="text-xs text-slate-400 mt-1">
+                            <strong>Android (Chrome):</strong> Toque nos 3 pontinhos no canto superior $\rightarrow$ <em>Adicionar à tela inicial</em>.<br>
+                            <strong>iPhone (Safari):</strong> Toque em <em>Compartilhar</em> (quadrado com seta) $\rightarrow$ <em>Adicionar à Tela de Início</em>.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex flex-wrap justify-between items-center gap-2">
+                    <button type="button" onclick="closeHelpModal(); downloadExcelTemplateXLSX();" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition">
+                        <i class="ph-bold ph-file-xls"></i>
+                        Baixar Planilha Excel (.xlsx)
+                    </button>
+                    <button type="button" onclick="closeHelpModal()" class="px-4 py-2 rounded-xl brand-gradient-btn text-white text-xs font-semibold transition">
+                        Entendi, começar!
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de Notificação Discreta -->
+    <div id="toast" class="fixed bottom-5 right-5 z-40 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-3 text-sm max-w-sm">
+        <i id="toastIcon" class="ph-fill ph-check-circle text-emerald-400 text-lg shrink-0"></i>
+        <span id="toastMessage">Mensagem</span>
+    </div>
+
+    <script>
+        // =====================================================================
+        // CONFIGURACAO_COMERCIAL (EDITE AQUI SUAS SENHAS E LINK DE PAGAMENTO)
+        // =====================================================================
+        const CONFIGURACAO_COMERCIAL = {
+            codigosAcesso: ['PULSE2026', 'VIPCONTENT', 'PROACESSO'],
+            linkDeCompra: ''
+        };
+
+        // =====================================================================
+        // ESTADO DO APLICATIVO & CALENDÁRIO CONTÍNUO
+        // =====================================================================
+        let tasks = [];
+        let selectedDay = new Date().getDay();
+        let activeClientFilter = 'ALL';
+        let activePlatformFilter = 'ALL';
+        let searchQuery = '';
+        let editingTaskId = null;
+        let currentlyRingingTaskId = null;
+        let alarmIntervalLoop = null;
+        let autoMissTimeout = null;
+        let toastTimeout = null;
+        let synth = null;
+
+        const STORAGE_KEY = 'contentPulse_commercial_v2_tasks';
+        const LICENSE_KEY = 'contentPulse_commercial_v1_license';
+        const THEME_KEY = 'contentPulse_commercial_v1_theme';
+
+        const DAYS_META = [
+            { id: 1, short: 'Seg', full: 'Segunda-feira' },
+            { id: 2, short: 'Ter', full: 'Terça-feira' },
+            { id: 3, short: 'Qua', full: 'Quarta-feira' },
+            { id: 4, short: 'Qui', full: 'Quinta-feira' },
+            { id: 5, short: 'Sex', full: 'Sexta-feira' },
+            { id: 6, short: 'Sáb', full: 'Sábado' },
+            { id: 0, short: 'Dom', full: 'Domingo' }
+        ];
+
+        const CATEGORY_META = {
+            youtube: { label: 'YouTube', icon: 'ph-youtube-logo', color: 'text-rose-400 bg-rose-500/10 border-rose-500/20' },
+            tiktok: { label: 'TikTok', icon: 'ph-tiktok-logo', color: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20' },
+            instagram: { label: 'Instagram', icon: 'ph-instagram-logo', color: 'text-pink-400 bg-pink-500/10 border-pink-500/20' },
+            facebook: { label: 'Facebook', icon: 'ph-facebook-logo', color: 'text-blue-400 bg-blue-500/10 border-blue-500/20' },
+            etsy: { label: 'Etsy / Loja', icon: 'ph-storefront', color: 'text-orange-400 bg-orange-500/10 border-orange-500/20' },
+            forum: { label: 'Fórum', icon: 'ph-chats-circle', color: 'text-teal-400 bg-teal-500/10 border-teal-500/20' },
+            trabalho: { label: 'Trabalho / Geral', icon: 'ph-briefcase', color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' },
+            refeicao: { label: 'Refeição / Pausa', icon: 'ph-fork-knife', color: 'text-lime-400 bg-lime-500/10 border-lime-500/20' },
+            estudo: { label: 'Estudo / Planej.', icon: 'ph-book-open', color: 'text-purple-400 bg-purple-500/10 border-purple-500/20' },
+            reels: { label: 'Reels / Shorts', icon: 'ph-video-camera', color: 'text-pink-400 bg-pink-500/10 border-pink-500/20' },
+            carrossel: { label: 'Carrossel / Feed', icon: 'ph-images', color: 'text-violet-400 bg-violet-500/10 border-violet-500/20' },
+            stories: { label: 'Stories', icon: 'ph-device-mobile', color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
+            ads: { label: 'Tráfego Pago', icon: 'ph-rocket-launch', color: 'text-sky-400 bg-sky-500/10 border-sky-500/20' },
+            copy: { label: 'Roteiro / Copy', icon: 'ph-pen-nib', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' }
+        };
+
+        // ==========================================
+        // SELETOR DE COR / TEMA VISUAL
+        // ==========================================
+        function setAppTheme(themeName) {
+            const validThemes = ['lilac', 'neutral', 'light'];
+            const chosen = validThemes.includes(themeName) ? themeName : 'lilac';
+            document.documentElement.setAttribute('data-theme', chosen);
+
+            try {
+                localStorage.setItem(THEME_KEY, chosen);
+            } catch (_) {}
+
+            validThemes.forEach(t => {
+                const btn = document.getElementById(`themeBtn-${t}`);
+                if (!btn) return;
+                if (t === chosen) {
+                    btn.className = 'px-2 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition brand-active-chip';
+                } else {
+                    btn.className = 'px-2 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1 transition text-slate-400 hover:text-white';
+                }
+            });
+        }
+
+        function loadSavedTheme() {
+            let savedTheme = 'lilac';
+            try {
+                savedTheme = localStorage.getItem(THEME_KEY) || 'lilac';
+            } catch (_) {}
+            setAppTheme(savedTheme);
+        }
+
+        // ==========================================
+        // CONTROLE DE LICENÇA / ATIVAÇÃO
+        // ==========================================
+        function checkLicenseGate() {
+            let savedCode = null;
+            try {
+                savedCode = localStorage.getItem(LICENSE_KEY);
+            } catch (_) {}
+
+            const validList = CONFIGURACAO_COMERCIAL.codigosAcesso.map(c => c.trim().toUpperCase());
+            if (savedCode && validList.includes(savedCode.trim().toUpperCase())) {
+                document.getElementById('licenseGateModal').classList.add('hidden');
+                document.getElementById('licenseGateModal').classList.remove('flex');
+                return true;
+            }
+
+            const gate = document.getElementById('licenseGateModal');
+            gate.classList.remove('hidden');
+            gate.classList.add('flex');
+            return false;
+        }
+
+        function handleLicenseSubmit(e) {
+            e.preventDefault();
+            const inputEl = document.getElementById('licenseCodeInput');
+            const errorEl = document.getElementById('licenseErrorMsg');
+            const entered = (inputEl.value || '').trim().toUpperCase();
+            const validList = CONFIGURACAO_COMERCIAL.codigosAcesso.map(c => c.trim().toUpperCase());
+
+            if (validList.includes(entered)) {
+                try {
+                    localStorage.setItem(LICENSE_KEY, entered);
+                } catch (_) {}
+                errorEl.classList.add('hidden');
+                document.getElementById('licenseGateModal').classList.add('hidden');
+                document.getElementById('licenseGateModal').classList.remove('flex');
+                showToast("Licença ativada com sucesso! Bem-vindo ao ContentPulse.", "success");
+            } else {
+                errorEl.classList.remove('hidden');
+                inputEl.focus();
+            }
+        }
+
+        function openCheckoutLink() {
+            const url = (CONFIGURACAO_COMERCIAL.linkDeCompra || '').trim();
+            if (url && url.startsWith('http')) {
+                window.open(url, '_blank', 'noopener');
+            } else {
+                showToast("Configure seu link da Kiwify/Mercado Pago na variável linkDeCompra do código.", "info");
+            }
+        }
+
+        function openHelpModal() {
+            const modal = document.getElementById('helpModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeHelpModal() {
+            const modal = document.getElementById('helpModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==========================================
+        // UTILITÁRIOS DE TEMPO, DATA LOCAL & FORMATAÇÃO
+        // ==========================================
+        function getLocalDateStr(date = new Date()) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function parseLocalDateStr(dateStr) {
+            if (!dateStr || typeof dateStr !== 'string') return null;
+            const parts = dateStr.split('-').map(Number);
+            if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return null;
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+
+        function formatTimeHHMM(date) {
+            const h = String(date.getHours()).padStart(2, '0');
+            const m = String(date.getMinutes()).padStart(2, '0');
+            return `${h}:${m}`;
+        }
+
+        function timeToMinutes(hhmm) {
+            const [h, m] = (hhmm || '00:00').split(':').map(Number);
+            return (Number.isFinite(h) ? h : 0) * 60 + (Number.isFinite(m) ? m : 0);
+        }
+
+        function minutesToHHMM(totalMinutes) {
+            const wrapped = ((totalMinutes % 1440) + 1440) % 1440;
+            const h = String(Math.floor(wrapped / 60)).padStart(2, '0');
+            const m = String(wrapped % 60).padStart(2, '0');
+            return `${h}:${m}`;
+        }
+
+        function formatCountdown(totalSeconds) {
+            const safe = Math.max(0, Math.floor(totalSeconds));
+            const h = String(Math.floor(safe / 3600)).padStart(2, '0');
+            const m = String(Math.floor((safe % 3600) / 60)).padStart(2, '0');
+            const s = String(safe % 60).padStart(2, '0');
+            return `${h}:${m}:${s}`;
+        }
+
+        function getDayFullName(dayId) {
+            const found = DAYS_META.find(d => d.id === Number(dayId));
+            return found ? found.full : 'Hoje';
+        }
+
+        function normalizeText(str) {
+            return String(str ?? '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .trim();
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // ==========================================
+        // INICIALIZAÇÃO & CICLO SEMANAL AUTOMÁTICO
+        // ==========================================
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSavedTheme();
+            document.getElementById('licenseForm').addEventListener('submit', handleLicenseSubmit);
+            checkLicenseGate();
+
+            document.getElementById('dayInput').value = selectedDay;
+            document.getElementById('taskForm').addEventListener('submit', handleTaskFormSubmit);
+            loadTasks();
+            setQuickTime(15);
+            updateClockAndAlarms();
+            setInterval(updateClockAndAlarms, 1000);
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    refreshWeeklyCycleIfNeeded();
+                    updateClockAndAlarms();
+                }
+            });
+
+            try {
+                if ("Notification" in window && Notification.permission === "default") {
+                    Notification.requestPermission();
+                }
+            } catch (_) {}
+        });
+
+        function loadTasks() {
+            let saved = null;
+            try {
+                saved = localStorage.getItem(STORAGE_KEY);
+            } catch (_) {}
+
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed)) {
+                        tasks = parsed.map(t => ({
+                            ...t,
+                            notes: t.notes || '',
+                            lastTriggeredDate: t.lastTriggeredDate || null,
+                            lastStatusDate: t.lastStatusDate || null
+                        }));
+                    }
+                } catch (_) {
+                    tasks = [];
+                }
+            }
+
+            if (!saved || tasks.length === 0) {
+                const today = new Date().getDay();
+                tasks = [
+                    {
+                        id: 'demo-yt-1',
+                        dayOfWeek: 1,
+                        client: 'Canal YouTube Principal',
+                        title: 'Roteiro, pesquisa e gravação de vídeo semanal',
+                        category: 'youtube',
+                        startTime: '09:00',
+                        endTime: '11:30',
+                        notes: 'Exemplo — clique em Excel no topo para baixar o modelo ou subir sua planilha',
+                        status: 'pending',
+                        prioritized: true,
+                        alarmActive: true,
+                        lastTriggeredDate: null,
+                        lastStatusDate: null
+                    },
+                    {
+                        id: 'demo-almoco-2',
+                        dayOfWeek: today,
+                        client: 'Rotina Pessoal',
+                        title: 'Horário de Almoço e Descanso',
+                        category: 'refeicao',
+                        startTime: '12:00',
+                        endTime: '13:00',
+                        notes: 'Pausa obrigatória para refeição longe das telas',
+                        status: 'pending',
+                        prioritized: false,
+                        alarmActive: true,
+                        lastTriggeredDate: null,
+                        lastStatusDate: null
+                    },
+                    {
+                        id: 'demo-ig-3',
+                        dayOfWeek: today,
+                        client: 'Instagram Perfil Comercial',
+                        title: 'Criar conteúdo (Reels, Carrossel e Stories)',
+                        category: 'instagram',
+                        startTime: '14:00',
+                        endTime: '15:30',
+                        notes: 'Exemplo — importe sua planilha Excel para substituir pela sua semana',
+                        status: 'pending',
+                        prioritized: false,
+                        alarmActive: true,
+                        lastTriggeredDate: null,
+                        lastStatusDate: null
+                    }
+                ];
+                saveTasks();
+            }
+
+            refreshWeeklyCycleIfNeeded();
+            checkOverdueTasksOnLoad();
+            renderAll();
+        }
+
+        function saveTasks() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+            } catch (_) {}
+        }
+
+        function refreshWeeklyCycleIfNeeded() {
+            const now = new Date();
+            const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            let changed = false;
+
+            tasks.forEach(t => {
+                if ((t.status === 'completed' || t.status === 'in_progress') && t.lastStatusDate) {
+                    const statusDate = parseLocalDateStr(t.lastStatusDate);
+                    if (statusDate) {
+                        const diffDays = Math.floor((todayMidnight - statusDate) / 86400000);
+                        if (diffDays >= 5) {
+                            t.status = 'pending';
+                            t.lastTriggeredDate = null;
+                            t.lastStatusDate = null;
+                            changed = true;
+                        }
+                    }
+                }
+            });
+
+            if (changed) {
+                saveTasks();
+            }
+        }
+
+        function checkOverdueTasksOnLoad() {
+            const now = new Date();
+            const today = now.getDay();
+            const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+            let rescheduledCount = 0;
+            tasks.forEach(task => {
+                if (task.dayOfWeek === today && task.status === 'pending' && task.alarmActive) {
+                    const startTotal = timeToMinutes(task.startTime);
+                    if (currentMinutes - startTotal > 5) {
+                        autoRescheduleToNextSlot(task, false);
+                        rescheduledCount++;
+                    }
+                }
+            });
+
+            if (rescheduledCount > 0) {
+                saveTasks();
+                showToast(`${rescheduledCount} tarefa(s) perdida(s) foram priorizadas para o próximo horário livre!`, "warning");
+            }
+        }
+
+        // ==========================================
+        // ÁUDIO DO DESPERTADOR (TONE.JS)
+        // ==========================================
+        async function initAudio() {
+            if (typeof Tone === 'undefined') return;
+            if (Tone.context.state !== 'running') {
+                await Tone.start();
+            }
+            if (!synth) {
+                synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.02, decay: 0.2, sustain: 0.2, release: 0.8 }
+                }).toDestination();
+            }
+        }
+
+        function playChimeSequence() {
+            initAudio().then(() => {
+                if (!synth) return;
+                const now = Tone.now();
+                synth.triggerAttackRelease("C5", "16n", now);
+                synth.triggerAttackRelease("E5", "16n", now + 0.15);
+                synth.triggerAttackRelease("G5", "16n", now + 0.30);
+                synth.triggerAttackRelease("B5", "8n", now + 0.45);
+            }).catch(() => {});
+        }
+
+        async function testAlarmSound() {
+            await initAudio();
+            playChimeSequence();
+            const icon = document.getElementById('audioStatusIcon');
+            if (icon) {
+                icon.classList.add('text-emerald-400');
+            }
+            showToast("Som do despertador ativado e testado!", "success");
+        }
+
+        // ==========================================
+        // RELÓGIO, CONTAGEM REGRESSIVA & DISPARO RESILIENTE
+        // ==========================================
+        function updateClockAndAlarms() {
+            const now = new Date();
+            const today = now.getDay();
+            const todayStr = getLocalDateStr(now);
+            const currentMin = now.getHours() * 60 + now.getMinutes();
+
+            document.getElementById('liveClock').textContent = now.toLocaleTimeString('pt-BR');
+            document.getElementById('liveDate').textContent = now.toLocaleDateString('pt-BR', {
+                weekday: 'short', day: '2-digit', month: 'short'
+            });
+
+            const gateOpen = !document.getElementById('licenseGateModal').classList.contains('hidden');
+            if (!gateOpen && !currentlyRingingTaskId) {
+                const taskToTrigger = tasks.find(t => {
+                    if (t.dayOfWeek !== today || t.status !== 'pending' || !t.alarmActive) return false;
+                    if (t.lastTriggeredDate === todayStr) return false;
+                    const startMin = timeToMinutes(t.startTime);
+                    return currentMin >= startMin && currentMin <= startMin + 1;
+                });
+
+                if (taskToTrigger) {
+                    triggerAlarm(taskToTrigger);
+                }
+            }
+
+            updateNextAlarmBanner(now);
+        }
+
+        function updateNextAlarmBanner(now) {
+            const today = now.getDay();
+            const titleEl = document.getElementById('nextTaskTitle');
+            const metaEl = document.getElementById('nextTaskMeta');
+            const countdownEl = document.getElementById('nextCountdown');
+            const countdownLabel = document.getElementById('countdownLabel');
+            const bannerBadge = document.getElementById('bannerBadge');
+            const bannerDayBadge = document.getElementById('bannerDayBadge');
+            const bannerActionArea = document.getElementById('bannerActionArea');
+            const bannerIconBox = document.getElementById('bannerIconBox');
+
+            const activeTask = tasks.find(t => t.dayOfWeek === today && t.status === 'in_progress');
+            if (activeTask) {
+                bannerBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+                bannerBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Em Execução Confirmada`;
+                bannerDayBadge.textContent = `${activeTask.startTime} às ${activeTask.endTime}`;
+                titleEl.textContent = `${activeTask.client} • ${activeTask.title}`;
+                metaEl.textContent = activeTask.notes
+                    ? `Obs: ${activeTask.notes}`
+                    : `Em andamento para ${activeTask.client}.`;
+                bannerIconBox.innerHTML = `<i class="ph-duotone ph-play-circle text-emerald-400 text-2xl sm:text-3xl"></i>`;
+
+                const endTarget = new Date(now);
+                const [endH, endM] = activeTask.endTime.split(':').map(Number);
+                endTarget.setHours(endH, endM, 0, 0);
+                let diffSec = Math.floor((endTarget - now) / 1000);
+                if (diffSec < 0) diffSec = 0;
+
+                countdownLabel.textContent = diffSec > 0 ? "Bloco termina em" : "Tempo encerrado";
+                countdownEl.textContent = formatCountdown(diffSec);
+                bannerActionArea.innerHTML = `
+                    <button type="button" onclick="completeTask('${activeTask.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition active:scale-95">
+                        <i class="ph-bold ph-check-circle text-base"></i>
+                        Concluir Bloco
+                    </button>
+                `;
+                return;
+            }
+
+            let nextCandidate = null;
+            let bestDiffSec = Infinity;
+
+            tasks.forEach(t => {
+                if (t.status !== 'pending' || !t.alarmActive) return;
+
+                let dayOffset = (t.dayOfWeek - today + 7) % 7;
+                const [h, m] = t.startTime.split(':').map(Number);
+                const target = new Date(now);
+                target.setDate(now.getDate() + dayOffset);
+                target.setHours(h, m, 0, 0);
+
+                let diffSec = Math.floor((target - now) / 1000);
+                if (diffSec < 0) {
+                    target.setDate(target.getDate() + 7);
+                    diffSec = Math.floor((target - now) / 1000);
+                }
+
+                if (diffSec < bestDiffSec) {
+                    bestDiffSec = diffSec;
+                    nextCandidate = { task: t, diffSec, dayOffset };
+                }
+            });
+
+            if (nextCandidate) {
+                const { task, diffSec } = nextCandidate;
+                const isToday = task.dayOfWeek === today && diffSec < 86400;
+                const catInfo = CATEGORY_META[task.category] || CATEGORY_META.copy;
+
+                bannerBadge.className = task.prioritized
+                    ? "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30"
+                    : "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-500/20 brand-accent-text border border-violet-500/30";
+                bannerBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${task.prioritized ? 'bg-amber-400' : 'bg-violet-400'} animate-ping"></span> ${task.prioritized ? 'Prioridade Máxima' : 'Próximo Bloco Contínuo'}`;
+
+                bannerDayBadge.textContent = `${isToday ? 'Hoje' : getDayFullName(task.dayOfWeek)} • ${task.startTime} às ${task.endTime}`;
+                titleEl.textContent = `${task.client} • ${task.title}`;
+                metaEl.textContent = task.notes
+                    ? `Categoria: ${catInfo.label} • ${task.notes}`
+                    : `Categoria: ${catInfo.label} • Alarme ativo`;
+                bannerIconBox.innerHTML = `<i class="ph-duotone ph-bell-ringing brand-accent-text text-2xl sm:text-3xl"></i>`;
+
+                countdownLabel.textContent = "Dispara em";
+                countdownEl.textContent = formatCountdown(diffSec);
+                bannerActionArea.innerHTML = isToday ? `
+                    <button type="button" onclick="startTaskNow('${task.id}')" class="px-3.5 py-2 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/40 brand-accent-text font-semibold text-xs flex items-center gap-1.5 transition active:scale-95">
+                        <i class="ph-bold ph-play text-sm"></i>
+                        Iniciar Agora
+                    </button>
+                ` : '';
+                return;
+            }
+
+            bannerBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700";
+            bannerBadge.innerHTML = `Agenda Livre`;
+            bannerDayBadge.textContent = '';
+            titleEl.textContent = "Nenhum alarme pendente no ciclo";
+            metaEl.textContent = "Adicione um novo bloco ou importe sua planilha Excel/CSV.";
+            bannerIconBox.innerHTML = `<i class="ph-duotone ph-check-circle text-slate-400 text-2xl sm:text-3xl"></i>`;
+            countdownLabel.textContent = "Status";
+            countdownEl.textContent = "--:--:--";
+            bannerActionArea.innerHTML = '';
+        }
+
+        // ==========================================
+        // DISPARO DO DESPERTADOR & REAGENDAMENTO SEM CONFLITO
+        // ==========================================
+        function triggerAlarm(task) {
+            currentlyRingingTaskId = task.id;
+            task.lastTriggeredDate = getLocalDateStr(new Date());
+            saveTasks();
+
+            const catInfo = CATEGORY_META[task.category] || CATEGORY_META.copy;
+            document.getElementById('modalClientBadge').textContent = `${catInfo.label} • ${task.client}`;
+            document.getElementById('modalTaskTitle').textContent = `Tarefa: ${task.title}`;
+            document.getElementById('modalTaskTime').textContent = `Bloco: ${task.startTime} às ${task.endTime}`;
+
+            const notesEl = document.getElementById('modalTaskNotes');
+            if (task.notes) {
+                notesEl.textContent = `Obs: ${task.notes}`;
+                notesEl.classList.remove('hidden');
+            } else {
+                notesEl.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('alarmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            playChimeSequence();
+            if (alarmIntervalLoop) clearInterval(alarmIntervalLoop);
+            alarmIntervalLoop = setInterval(playChimeSequence, 4000);
+
+            try {
+                if ("Notification" in window && Notification.permission === "granted") {
+                    new Notification(`ContentPulse • ${task.client}`, {
+                        body: `${task.title} (${task.startTime} às ${task.endTime})`
+                    });
+                }
+            } catch (_) {}
+
+            if (autoMissTimeout) clearTimeout(autoMissTimeout);
+            autoMissTimeout = setTimeout(() => {
+                if (currentlyRingingTaskId === task.id) {
+                    stopAlarmModal();
+                    autoRescheduleToNextSlot(task, true);
+                    saveTasks();
+                    renderAll();
+                    showToast(`"${task.title}" foi reagendada para ${task.startTime} (próximo horário livre).`, "warning");
+                }
+            }, 180000);
+        }
+
+        function stopAlarmModal() {
+            if (alarmIntervalLoop) {
+                clearInterval(alarmIntervalLoop);
+                alarmIntervalLoop = null;
+            }
+            if (autoMissTimeout) {
+                clearTimeout(autoMissTimeout);
+                autoMissTimeout = null;
+            }
+            currentlyRingingTaskId = null;
+            const modal = document.getElementById('alarmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmStartingTask() {
+            const task = tasks.find(t => t.id === currentlyRingingTaskId);
+            stopAlarmModal();
+            if (!task) return;
+            task.status = 'in_progress';
+            task.lastStatusDate = getLocalDateStr(new Date());
+            task.prioritized = false;
+            saveTasks();
+            renderAll();
+            updateNextAlarmBanner(new Date());
+            showToast(`Execução iniciada: ${task.title}`, "success");
+        }
+
+        function snoozeAlarm(minutes) {
+            const task = tasks.find(t => t.id === currentlyRingingTaskId);
+            stopAlarmModal();
+            if (!task) return;
+
+            const now = new Date();
+            const duration = Math.max(15, timeToMinutes(task.endTime) - timeToMinutes(task.startTime));
+            const newStartMin = now.getHours() * 60 + now.getMinutes() + minutes;
+            task.startTime = minutesToHHMM(newStartMin);
+            task.endTime = minutesToHHMM(newStartMin + duration);
+            task.lastTriggeredDate = null;
+            task.status = 'pending';
+
+            saveTasks();
+            renderAll();
+            showToast(`Soneca ativada: alarme remarcado para ${task.startTime}.`, "info");
+        }
+
+        function rescheduleMissedTaskFromModal() {
+            const task = tasks.find(t => t.id === currentlyRingingTaskId);
+            stopAlarmModal();
+            if (!task) return;
+
+            autoRescheduleToNextSlot(task, true);
+            saveTasks();
+            renderAll();
+            showToast(`"${task.title}" priorizada para ${getDayFullName(task.dayOfWeek)} às ${task.startTime}!`, "warning");
+        }
+
+        function findFreeSlot(dayOfWeek, desiredStartMin, duration, excludeTaskId) {
+            let day = dayOfWeek;
+            let candidateStart = desiredStartMin;
+
+            for (let guard = 0; guard < 200; guard++) {
+                if (candidateStart + duration > 23 * 60 + 45) {
+                    day = (day + 1) % 7;
+                    candidateStart = 9 * 60;
+                }
+
+                const candidateEnd = candidateStart + duration;
+                const conflict = tasks.find(other => {
+                    if (other.id === excludeTaskId) return false;
+                    if (other.dayOfWeek !== day) return false;
+                    if (other.status === 'completed') return false;
+                    const oStart = timeToMinutes(other.startTime);
+                    const oEnd = timeToMinutes(other.endTime);
+                    return candidateStart < oEnd && candidateEnd > oStart;
+                });
+
+                if (!conflict) {
+                    return { dayOfWeek: day, startMin: candidateStart };
+                }
+
+                const conflictEnd = timeToMinutes(conflict.endTime);
+                candidateStart = Math.ceil(Math.max(candidateStart + 15, conflictEnd) / 15) * 15;
+            }
+
+            return { dayOfWeek: day, startMin: candidateStart };
+        }
+
+        function autoRescheduleToNextSlot(task, immediateNextQuarter) {
+            const now = new Date();
+            const currentMin = now.getHours() * 60 + now.getMinutes();
+            const duration = Math.max(15, timeToMinutes(task.endTime) - timeToMinutes(task.startTime));
+            const initialCandidate = Math.ceil((currentMin + (immediateNextQuarter ? 15 : 5)) / 15) * 15;
+
+            const freeSlot = findFreeSlot(now.getDay(), initialCandidate, duration, task.id);
+
+            task.dayOfWeek = freeSlot.dayOfWeek;
+            task.startTime = minutesToHHMM(freeSlot.startMin);
+            task.endTime = minutesToHHMM(freeSlot.startMin + duration);
+            task.prioritized = true;
+            task.lastTriggeredDate = null;
+            task.status = 'pending';
+        }
+
+        // ==========================================
+        // FORMULÁRIO (CRIAR E EDITAR) & AÇÕES NAS TAREFAS
+        // ==========================================
+        function setQuickTime(minutesOffset) {
+            const now = new Date();
+            const startDate = new Date(now.getTime() + minutesOffset * 60000);
+            const endDate = new Date(startDate.getTime() + 60 * 60000);
+
+            document.getElementById('dayInput').value = String(startDate.getDay());
+            document.getElementById('startTimeInput').value = formatTimeHHMM(startDate);
+            document.getElementById('endTimeInput').value = formatTimeHHMM(endDate);
+        }
+
+        function editTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+
+            editingTaskId = id;
+            document.getElementById('dayInput').value = String(task.dayOfWeek);
+            document.getElementById('clientInput').value = task.client;
+            document.getElementById('titleInput').value = task.title;
+            document.getElementById('categoryInput').value = task.category;
+            document.getElementById('startTimeInput').value = task.startTime;
+            document.getElementById('endTimeInput').value = task.endTime;
+            document.getElementById('notesInput').value = task.notes || '';
+
+            document.getElementById('formHeaderIcon').className = 'ph-fill ph-pencil-simple text-amber-400 text-xl';
+            document.getElementById('formHeaderTitle').textContent = 'Editar Bloco na Agenda';
+            document.getElementById('submitBtnIcon').className = 'ph-bold ph-check';
+            document.getElementById('submitBtnText').textContent = 'Atualizar Bloco';
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+            document.getElementById('formCard').classList.add('border-amber-500/50');
+
+            document.getElementById('formCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function cancelEdit() {
+            editingTaskId = null;
+            document.getElementById('titleInput').value = '';
+            document.getElementById('notesInput').value = '';
+            document.getElementById('formHeaderIcon').className = 'ph-fill ph-plus-circle brand-accent-text text-xl';
+            document.getElementById('formHeaderTitle').textContent = 'Novo Bloco na Agenda';
+            document.getElementById('submitBtnIcon').className = 'ph-bold ph-alarm';
+            document.getElementById('submitBtnText').textContent = 'Salvar no Calendário';
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+            document.getElementById('formCard').classList.remove('border-amber-500/50');
+        }
+
+        function handleTaskFormSubmit(e) {
+            e.preventDefault();
+
+            const dayOfWeek = Number(document.getElementById('dayInput').value);
+            const client = document.getElementById('clientInput').value.trim();
+            const title = document.getElementById('titleInput').value.trim();
+            const category = document.getElementById('categoryInput').value;
+            const startTime = document.getElementById('startTimeInput').value;
+            const endTime = document.getElementById('endTimeInput').value;
+            const notes = document.getElementById('notesInput').value.trim();
+
+            if (!client || !title || !startTime || !endTime) {
+                showToast("Preencha todos os campos obrigatórios.", "error");
+                return;
+            }
+
+            if (timeToMinutes(endTime) <= timeToMinutes(startTime)) {
+                showToast("O horário de término deve ser maior que o de início.", "error");
+                return;
+            }
+
+            if (editingTaskId) {
+                const task = tasks.find(t => t.id === editingTaskId);
+                if (task) {
+                    task.dayOfWeek = dayOfWeek;
+                    task.client = client;
+                    task.title = title;
+                    task.category = category;
+                    task.startTime = startTime;
+                    task.endTime = endTime;
+                    task.notes = notes;
+                    task.lastTriggeredDate = null;
+                }
+                cancelEdit();
+                saveTasks();
+                selectedDay = dayOfWeek;
+                renderAll();
+                updateNextAlarmBanner(new Date());
+                showToast(`Bloco atualizado para ${getDayFullName(dayOfWeek)} às ${startTime}!`, "success");
+                return;
+            }
+
+            const newTask = {
+                id: 'task-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                dayOfWeek,
+                client,
+                title,
+                category,
+                startTime,
+                endTime,
+                notes,
+                status: 'pending',
+                prioritized: false,
+                alarmActive: true,
+                lastTriggeredDate: null,
+                lastStatusDate: null
+            };
+
+            tasks.push(newTask);
+            saveTasks();
+            selectedDay = dayOfWeek;
+            renderAll();
+            updateNextAlarmBanner(new Date());
+
+            document.getElementById('titleInput').value = '';
+            document.getElementById('notesInput').value = '';
+            showToast(`Bloco salvo para ${getDayFullName(dayOfWeek)} às ${startTime}!`, "success");
+        }
+
+        function selectDay(dayId) {
+            selectedDay = Number(dayId);
+            if (!editingTaskId) {
+                document.getElementById('dayInput').value = String(selectedDay);
+            }
+            renderAll();
+        }
+
+        function setClientFilter(client) {
+            activeClientFilter = client;
+            renderAll();
+        }
+
+        function setPlatformFilter(platform) {
+            activePlatformFilter = platform;
+            renderAll();
+        }
+
+        function setSearchQuery(q) {
+            searchQuery = normalizeText(q);
+            renderTaskList();
+        }
+
+        function startTaskNow(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            const todayStr = getLocalDateStr(new Date());
+            tasks.forEach(t => {
+                if (t.dayOfWeek === task.dayOfWeek && t.status === 'in_progress' && t.id !== id) {
+                    t.status = 'pending';
+                    t.lastStatusDate = null;
+                }
+            });
+            task.status = 'in_progress';
+            task.lastStatusDate = todayStr;
+            task.prioritized = false;
+            saveTasks();
+            renderAll();
+            updateNextAlarmBanner(new Date());
+            showToast(`Foco iniciado: ${task.title}`, "success");
+        }
+
+        function completeTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            task.status = 'completed';
+            task.lastStatusDate = getLocalDateStr(new Date());
+            task.prioritized = false;
+            saveTasks();
+            renderAll();
+            updateNextAlarmBanner(new Date());
+            showToast(`Entrega concluída: ${task.title}`, "success");
+        }
+
+        function reopenTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            task.status = 'pending';
+            task.lastStatusDate = null;
+            task.lastTriggeredDate = null;
+            saveTasks();
+            renderAll();
+            updateNextAlarmBanner(new Date());
+            showToast("Bloco reaberto na agenda.", "info");
+        }
+
+        function toggleTaskAlarm(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            task.alarmActive = !task.alarmActive;
+            saveTasks();
+            renderAll();
+            updateNextAlarmBanner(new Date());
+            showToast(task.alarmActive ? "Alarme ativado para este bloco." : "Alarme silenciado.", "info");
+        }
+
+        function deleteTask(id) {
+            if (editingTaskId === id) {
+                cancelEdit();
+            }
+            tasks = tasks.filter(t => t.id !== id);
+            saveTasks();
+            renderAll();
+            updateNextAlarmBanner(new Date());
+            showToast("Bloco removido da agenda.", "info");
+        }
+
+        function resetWeeklyCycle() {
+            if (tasks.length === 0) return;
+            tasks.forEach(t => {
+                t.status = 'pending';
+                t.lastTriggeredDate = null;
+                t.lastStatusDate = null;
+            });
+            saveTasks();
+            renderAll();
+            updateNextAlarmBanner(new Date());
+            showToast("Semana reiniciada! Todos os blocos foram reativados.", "success");
+        }
+
+        function clearAllTasks() {
+            if (tasks.length === 0) return;
+            if (editingTaskId) cancelEdit();
+            tasks = [];
+            activeClientFilter = 'ALL';
+            activePlatformFilter = 'ALL';
+            saveTasks();
+            renderAll();
+            updateNextAlarmBanner(new Date());
+            showToast("Todos os blocos foram removidos da agenda.", "info");
+        }
+
+        // ==========================================
+        // RENDERIZAÇÃO DA INTERFACE
+        // ==========================================
+        function renderAll() {
+            renderDayTabs();
+            renderFormSuggestions();
+            renderClientFilters();
+            renderTaskList();
+        }
+
+        function renderFormSuggestions() {
+            const clientList = document.getElementById('clientSuggestions');
+            const taskList = document.getElementById('taskSuggestions');
+
+            const uniqueClients = Array.from(new Set(tasks.map(t => t.client).filter(Boolean))).sort();
+            const uniqueTitles = Array.from(new Set(tasks.map(t => t.title).filter(Boolean))).sort();
+
+            clientList.innerHTML = uniqueClients
+                .map(c => `<option value="${escapeHtml(c)}"></option>`)
+                .join('');
+
+            taskList.innerHTML = uniqueTitles
+                .map(title => `<option value="${escapeHtml(title)}"></option>`)
+                .join('');
+        }
+
+        function renderDayTabs() {
+            const container = document.getElementById('dayTabs');
+            const today = new Date().getDay();
+
+            container.innerHTML = DAYS_META.map(day => {
+                const isSelected = selectedDay === day.id;
+                const isToday = today === day.id;
+                const dayTasks = tasks.filter(t => t.dayOfWeek === day.id);
+                const pendingCount = dayTasks.filter(t => t.status !== 'completed').length;
+
+                return `
+                    <button type="button" onclick="selectDay(${day.id})"
+                        class="relative flex flex-col items-center justify-center py-2.5 px-1 rounded-2xl border transition ${
+                            isSelected
+                                ? 'brand-selected-day text-white shadow-lg'
+                                : 'bg-slate-900/70 border-slate-800/80 text-slate-400 hover:bg-slate-800/80 hover:text-slate-200'
+                        }">
+                        <span class="text-xs font-bold tracking-wide">${day.short}</span>
+                        <span class="text-[10px] mt-0.5 ${isToday ? 'brand-accent-text font-semibold' : 'text-slate-500'}">
+                            ${isToday ? `Hoje (${pendingCount})` : `${pendingCount} pend.`}
+                        </span>
+                        ${dayTasks.some(t => t.prioritized && t.status === 'pending') ? '<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-400"></span>' : ''}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderClientFilters() {
+            const container = document.getElementById('clientFilters');
+            const clients = Array.from(new Set(tasks.map(t => t.client))).sort();
+
+            if (activeClientFilter !== 'ALL' && !clients.includes(activeClientFilter)) {
+                activeClientFilter = 'ALL';
+            }
+
+            const chips = [
+                { value: 'ALL', label: `Todas as Áreas (${clients.length})` },
+                ...clients.map(c => ({ value: c, label: c }))
+            ];
+
+            container.innerHTML = chips.map(chip => {
+                const active = activeClientFilter === chip.value;
+                return `
+                    <button type="button" onclick="setClientFilter(${JSON.stringify(chip.value).replace(/"/g, '&quot;')})"
+                        class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                            active
+                                ? 'brand-active-chip'
+                                : 'bg-slate-950/80 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                        }">
+                        ${escapeHtml(chip.label)}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderTaskList() {
+            const container = document.getElementById('taskList');
+            const counterEl = document.getElementById('taskCounter');
+
+            const filtered = tasks
+                .filter(t => t.dayOfWeek === selectedDay)
+                .filter(t => activeClientFilter === 'ALL' || t.client === activeClientFilter)
+                .filter(t => activePlatformFilter === 'ALL' || t.category === activePlatformFilter)
+                .filter(t => {
+                    if (!searchQuery) return true;
+                    const haystack = normalizeText(`${t.client} ${t.title} ${t.notes || ''} ${(CATEGORY_META[t.category] || {}).label || ''}`);
+                    return haystack.includes(searchQuery);
+                })
+                .sort((a, b) => {
+                    const order = { in_progress: 0, pending: 1, completed: 2 };
+                    if (order[a.status] !== order[b.status]) return order[a.status] - order[b.status];
+                    const timeDiff = timeToMinutes(a.startTime) - timeToMinutes(b.startTime);
+                    if (timeDiff !== 0) return timeDiff;
+                    if (a.prioritized !== b.prioritized) return a.prioritized ? -1 : 1;
+                    return 0;
+                });
+
+            counterEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'bloco' : 'blocos'}`;
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-slate-900/50 border border-dashed border-slate-800 rounded-3xl p-10 text-center">
+                        <i class="ph-duotone ph-calendar-plus text-4xl text-slate-600 mb-3"></i>
+                        <h4 class="font-display font-bold text-base text-slate-300 mb-1">
+                            Nenhum bloco encontrado para ${getDayFullName(selectedDay)}
+                        </h4>
+                        <p class="text-xs text-slate-500 max-w-sm mx-auto">
+                            Ajuste os filtros acima ou clique em Excel no topo para baixar o modelo ou subir sua planilha.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(task => {
+                const cat = CATEGORY_META[task.category] || CATEGORY_META.copy;
+                const isDone = task.status === 'completed';
+                const isRunning = task.status === 'in_progress';
+
+                return `
+                    <article class="rounded-2xl border p-4 sm:p-5 transition ${
+                        isRunning
+                            ? 'bg-emerald-950/30 border-emerald-500/50 shadow-lg'
+                            : isDone
+                                ? 'bg-slate-900/40 border-slate-800/60 opacity-65'
+                                : task.prioritized
+                                    ? 'bg-amber-950/20 border-amber-500/40'
+                                    : 'bg-slate-900/90 border-slate-800 hover:border-slate-700'
+                    }">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="space-y-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${cat.color}">
+                                        <i class="ph-fill ${cat.icon}"></i>
+                                        ${cat.label}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-fuchsia-300 bg-fuchsia-500/10 border border-fuchsia-500/20 px-2.5 py-1 rounded-lg">
+                                        <i class="ph-fill ph-broadcast"></i>
+                                        ${escapeHtml(task.client)}
+                                    </span>
+                                    ${task.prioritized && !isDone ? `
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-lg">
+                                            <i class="ph-fill ph-warning"></i> Alta Prioridade
+                                        </span>
+                                    ` : ''}
+                                    ${isRunning ? `
+                                        <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-lg">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Em Execução
+                                        </span>
+                                    ` : ''}
+                                </div>
+
+                                <div class="flex items-start gap-2">
+                                    <i class="ph-bold ph-check-square-offset brand-accent-text text-lg mt-0.5 shrink-0"></i>
+                                    <h4 class="font-display font-bold text-base text-white ${isDone ? 'line-through text-slate-400' : ''}">
+                                        ${escapeHtml(task.title)}
+                                    </h4>
+                                </div>
+
+                                ${task.notes ? `
+                                    <p class="text-xs text-slate-400 flex items-center gap-1.5">
+                                        <i class="ph ph-note text-slate-500 shrink-0"></i>
+                                        <span>${escapeHtml(task.notes)}</span>
+                                    </p>
+                                ` : ''}
+
+                                <div class="flex items-center gap-3 text-xs text-slate-400">
+                                    <span class="inline-flex items-center gap-1 font-medium text-slate-300">
+                                        <i class="ph ph-clock brand-accent-text"></i>
+                                        ${task.startTime} às ${task.endTime}
+                                    </span>
+                                    <span>•</span>
+                                    <span>${task.alarmActive ? 'Alarme ativo' : 'Alarme silenciado'}</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+                                ${!isDone && !isRunning ? `
+                                    <button type="button" onclick="startTaskNow('${task.id}')" class="px-3 py-2 rounded-xl bg-violet-600/20 hover:bg-violet-600/30 border border-violet-500/30 brand-accent-text text-xs font-semibold flex items-center gap-1.5 transition active:scale-95" title="Iniciar bloco agora">
+                                        <i class="ph-bold ph-play"></i>
+                                        Iniciar
+                                    </button>
+                                ` : ''}
+
+                                ${!isDone ? `
+                                    <button type="button" onclick="completeTask('${task.id}')" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95" title="Marcar como concluído">
+                                        <i class="ph-bold ph-check"></i>
+                                        Concluir
+                                    </button>
+                                ` : `
+                                    <button type="button" onclick="reopenTask('${task.id}')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95" title="Reabrir tarefa">
+                                        <i class="ph-bold ph-arrow-counter-clockwise"></i>
+                                        Reabrir
+                                    </button>
+                                `}
+
+                                <button type="button" onclick="editTask('${task.id}')" class="p-2 rounded-xl bg-slate-900 hover:bg-amber-500/20 border border-slate-800 hover:border-amber-500/40 text-slate-400 hover:text-amber-300 transition" title="Editar bloco">
+                                    <i class="ph-bold ph-pencil-simple text-base"></i>
+                                </button>
+
+                                <button type="button" onclick="toggleTaskAlarm('${task.id}')" class="p-2 rounded-xl border transition ${
+                                    task.alarmActive
+                                        ? 'bg-slate-800 border-slate-700 brand-accent-text hover:bg-slate-700'
+                                        : 'bg-slate-900 border-slate-800 text-slate-500 hover:text-slate-300'
+                                }" title="Ativar ou silenciar alarme">
+                                    <i class="ph-fill ${task.alarmActive ? 'ph-bell-ringing' : 'ph-bell-slash'} text-base"></i>
+                                </button>
+
+                                <button type="button" onclick="deleteTask('${task.id}')" class="p-2 rounded-xl bg-slate-900 hover:bg-rose-500/20 border border-slate-800 hover:border-rose-500/40 text-slate-400 hover:text-rose-300 transition" title="Excluir bloco">
+                                    <i class="ph-bold ph-trash text-base"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // EXCEL (.XLSX / .XLS) & CSV (GERAÇÃO E IMPORTAÇÃO)
+        // ==========================================
+        function openExcelModal() {
+            const modal = document.getElementById('excelModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeExcelModal() {
+            const modal = document.getElementById('excelModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function downloadExcelTemplateXLSX() {
+            const rowsSemana = [
+                ['Dia da Semana', 'Início', 'Término', 'Duração (h)', 'Conta / Canal', 'Plataforma', 'Tarefa / Ação', 'Prioridade', 'Status', 'Observações'],
+                ['Segunda-feira', '08:30', '10:30', '2.0', 'Canal YouTube Principal', 'YouTube', 'Roteiro, pesquisa e gravação de vídeo semanal', 'Alta (Prioridade)', 'Pendente', 'Foco total — bloco principal da semana'],
+                ['Segunda-feira', '12:00', '13:00', '1.0', 'Rotina Pessoal', 'Refeição / Pausa', 'Horário de Almoço e Descanso', 'Alta (Prioridade)', 'Pendente', 'Pausa obrigatória longe das telas'],
+                ['Terça-feira', '10:00', '12:00', '2.0', 'Instagram Perfil Comercial', 'Instagram', 'Criar conteúdo (Reels, Carrossel e Stories)', 'Média', 'Pendente', 'Manter coesão visual do perfil'],
+                ['Quarta-feira', '14:00', '16:00', '2.0', 'TikTok Loja / Marca', 'TikTok', 'Gravação e edição de vídeos curtos em lote', 'Média', 'Pendente', 'Usar áudios em alta'],
+                ['Quinta-feira', '09:00', '11:00', '2.0', 'Atendimento & Clientes', 'Trabalho / Geral', 'Responder mensagens, orçamentos e entregas', 'Média', 'Pendente', 'Organizar demandas da semana'],
+                ['Sexta-feira', '15:00', '16:30', '1.5', 'Planejamento Semanal', 'Estudo / Planejamento', 'Revisar métricas e agendar posts do fim de semana', 'Normal', 'Pendente', 'Fechamento da semana']
+            ];
+
+            const rowsInstrucoes = [
+                ['COMO PREENCHER SUA PLANILHA CONTENTPULSE'],
+                ['1. Preencha a aba "Minha_Semana" com os seus horários, contas e tarefas (incluindo pausas como almoço).'],
+                ['2. Use os dias da semana por extenso: Segunda-feira, Terça-feira, Quarta-feira, Quinta-feira, Sexta-feira, Sábado ou Domingo.'],
+                ['3. Informe os horários no formato HH:MM (exemplo: 09:00 e 11:30).'],
+                ['4. Salve o arquivo no Excel, abra o ContentPulse, clique no botão "Excel" no topo e envie a planilha preenchida!'],
+                ['5. Quer automatizar sua rotina com despertador inteligente? Acesse o ContentPulse pelo seu link oficial.']
+            ];
+
+            if (typeof XLSX !== 'undefined') {
+                try {
+                    const wb = XLSX.utils.book_new();
+                    const wsSemana = XLSX.utils.aoa_to_sheet(rowsSemana);
+                    wsSemana['!cols'] = [
+                        { wch: 16 }, { wch: 9 }, { wch: 9 }, { wch: 13 },
+                        { wch: 28 }, { wch: 20 }, { wch: 44 }, { wch: 18 },
+                        { wch: 12 }, { wch: 38 }
+                    ];
+                    XLSX.utils.book_append_sheet(wb, wsSemana, 'Minha_Semana');
+
+                    const wsInfo = XLSX.utils.aoa_to_sheet(rowsInstrucoes);
+                    wsInfo['!cols'] = [{ wch: 95 }];
+                    XLSX.utils.book_append_sheet(wb, wsInfo, 'Como_Preencher');
+
+                    XLSX.writeFile(wb, 'Planilha_Modelo_ContentPulse.xlsx');
+                    showToast("Planilha Excel (.xlsx) modelo baixada!", "success");
+                    return;
+                } catch (_) {}
+            }
+
+            triggerCSVDownload(rowsSemana, 'Planilha_Modelo_ContentPulse.csv');
+            showToast("Planilha modelo baixada!", "success");
+        }
+
+        function exportCurrentScheduleCSV() {
+            const dayNameMap = {
+                0: 'Domingo',
+                1: 'Segunda-feira',
+                2: 'Terça-feira',
+                3: 'Quarta-feira',
+                4: 'Quinta-feira',
+                5: 'Sexta-feira',
+                6: 'Sábado'
+            };
+            const rows = [['Dia da Semana', 'Início', 'Término', 'Duração (h)', 'Conta / Canal', 'Plataforma', 'Tarefa / Ação', 'Prioridade', 'Status', 'Observações']];
+            tasks.forEach(t => {
+                const dur = Math.max(0, (timeToMinutes(t.endTime) - timeToMinutes(t.startTime)) / 60).toFixed(2);
+                const catLabel = (CATEGORY_META[t.category] || CATEGORY_META.copy).label;
+                rows.push([
+                    dayNameMap[t.dayOfWeek] || 'Segunda-feira',
+                    t.startTime,
+                    t.endTime,
+                    dur,
+                    t.client,
+                    catLabel,
+                    t.title,
+                    t.prioritized ? 'Alta (Prioridade)' : 'Média',
+                    t.status === 'completed' ? 'Concluído' : 'Pendente',
+                    t.notes || ''
+                ]);
+            });
+            triggerCSVDownload(rows, 'agenda_contentpulse.csv');
+            showToast("Agenda exportada em CSV!", "success");
+        }
+
+        function triggerCSVDownload(rows, filename) {
+            const csvContent = '\uFEFF' + rows
+                .map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(';'))
+                .join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function parseDayName(raw) {
+            const s = normalizeText(raw);
+            if (s === '0' || s.startsWith('dom')) return 0;
+            if (s === '1' || s.startsWith('seg') || s.startsWith('2a')) return 1;
+            if (s === '2' || s.startsWith('ter') || s.startsWith('3a')) return 2;
+            if (s === '3' || s.startsWith('qua') || s.startsWith('4a')) return 3;
+            if (s === '4' || s.startsWith('qui') || s.startsWith('5a')) return 4;
+            if (s === '5' || s.startsWith('sex') || s.startsWith('6a')) return 5;
+            if (s === '6' || s.startsWith('sab')) return 6;
+
+            const dateMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            if (dateMatch) {
+                const dt = new Date(Number(dateMatch[3]), Number(dateMatch[2]) - 1, Number(dateMatch[1]));
+                if (!Number.isNaN(dt.getTime())) return dt.getDay();
+            }
+
+            return new Date().getDay();
+        }
+
+        function normalizeCategory(rawPlatform, rawTitle = '', rawClient = '') {
+            const p = normalizeText(rawPlatform);
+            const combined = `${p} ${normalizeText(rawClient)} ${normalizeText(rawTitle)}`;
+
+            if (CATEGORY_META[p]) return p;
+            if (combined.includes('almoc') || combined.includes('jantar') || combined.includes('refeic') || combined.includes('pausa') || combined.includes('cafe') || combined.includes('descanso')) return 'refeicao';
+            if (combined.includes('estud') || combined.includes('curso') || combined.includes('aula') || combined.includes('planej')) return 'estudo';
+            if (combined.includes('trabalh') || combined.includes('client') || combined.includes('atend') || combined.includes('reuniao')) return 'trabalho';
+            if (p.includes('you') || combined.includes('youtube')) return 'youtube';
+            if (p.includes('tik') || combined.includes('tiktok')) return 'tiktok';
+            if (p.includes('insta') || combined.includes('instagram')) return 'instagram';
+            if (p.includes('face') || combined.includes('facebook')) return 'facebook';
+            if (p.includes('etsy') || combined.includes('etsy')) return 'etsy';
+            if (p.includes('forum') || combined.includes('forum')) return 'forum';
+            if (combined.includes('reel') || combined.includes('short')) return 'reels';
+            if (combined.includes('carr') || combined.includes('feed')) return 'carrossel';
+            if (combined.includes('stor')) return 'stories';
+            if (combined.includes('ad') || combined.includes('traf')) return 'ads';
+            return 'copy';
+        }
+
+        function parseTimeCell(raw, fallback) {
+            if (typeof raw === 'number' && Number.isFinite(raw)) {
+                const frac = raw >= 1 ? raw % 1 : raw;
+                if (frac >= 0 && frac < 1) {
+                    const totalMin = Math.round(frac * 24 * 60);
+                    return minutesToHHMM(totalMin);
+                }
+            }
+            const cleaned = String(raw || '').trim();
+            const match = cleaned.match(/(\d{1,2})[:hH](\d{2})/);
+            if (match) {
+                return `${match[1].padStart(2, '0')}:${match[2]}`;
+            }
+            return fallback;
+        }
+
+        function parseTimeRangeCell(raw) {
+            const cleaned = String(raw || '').trim();
+            const matches = cleaned.match(/(\d{1,2}[:hH]\d{2})/g);
+            if (matches && matches.length >= 2) {
+                return {
+                    start: parseTimeCell(matches[0], '09:00'),
+                    end: parseTimeCell(matches[1], '10:00')
+                };
+            }
+            return null;
+        }
+
+        function parseCSVLine(line, sep) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (char === sep && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        function detectCSVSeparator(headerLine) {
+            let semicolons = 0;
+            let commas = 0;
+            let inQuotes = false;
+            for (let i = 0; i < headerLine.length; i++) {
+                const ch = headerLine[i];
+                if (ch === '"') inQuotes = !inQuotes;
+                else if (!inQuotes) {
+                    if (ch === ';') semicolons++;
+                    else if (ch === ',') commas++;
+                }
+            }
+            return semicolons >= commas ? ';' : ',';
+        }
+
+        function parseCSVRowsFallback(arrayBuffer) {
+            let text = '';
+            try {
+                text = new TextDecoder('utf-8', { fatal: true }).decode(arrayBuffer);
+            } catch (_) {
+                text = new TextDecoder('windows-1252').decode(arrayBuffer);
+            }
+            text = text.replace(/^\uFEFF/, '');
+            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            if (lines.length === 0) return [];
+            const sep = detectCSVSeparator(lines[0]);
+            return lines.map(line => parseCSVLine(line, sep));
+        }
+
+        function detectColumnMapping(firstRowCols) {
+            const normCols = firstRowCols.map(c => normalizeText(c));
+            const hasHeader = normCols.some(c =>
+                c.includes('dia') ||
+                c.includes('inicio') ||
+                c.includes('horario') ||
+                c.includes('conta') ||
+                c.includes('canal') ||
+                c.includes('tarefa') ||
+                c.includes('acao') ||
+                c.includes('atividade') ||
+                c.includes('roteiro')
+            );
+
+            if (!hasHeader) {
+                return {
+                    hasHeader: false,
+                    day: 0,
+                    client: 1,
+                    title: 2,
+                    category: 3,
+                    start: 4,
+                    end: 5,
+                    range: -1,
+                    priority: -1,
+                    status: -1,
+                    notes: -1
+                };
+            }
+
+            const findCol = (keywords) => normCols.findIndex(c => keywords.some(k => c.includes(k)));
+
+            return {
+                hasHeader: true,
+                day: findCol(['dia', 'data']),
+                start: findCol(['inicio', 'comeco']),
+                end: findCol(['termino', 'fim']),
+                range: findCol(['horario', 'bloco']),
+                client: findCol(['conta', 'canal', 'cliente', 'perfil', 'area']),
+                category: findCol(['plataforma', 'rede', 'categoria', 'formato']),
+                title: findCol(['tarefa', 'acao', 'atividade', 'roteiro', 'conteudo', 'pauta', 'titulo', 'descricao']),
+                priority: findCol(['prioridade', 'urgencia']),
+                status: findCol(['status', 'situacao']),
+                notes: findCol(['observac', 'obs', 'nota', 'detalhe'])
+            };
+        }
+
+        function handleSpreadsheetUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const buffer = e.target.result;
+                let allRows = [];
+
+                if (typeof XLSX !== 'undefined') {
+                    try {
+                        const workbook = XLSX.read(buffer, { type: 'array' });
+                        workbook.SheetNames.forEach(sheetName => {
+                            if (normalizeText(sheetName).includes('instruc') || normalizeText(sheetName).includes('como_preencher')) {
+                                return;
+                            }
+                            const sheet = workbook.Sheets[sheetName];
+                            const sheetRows = XLSX.utils.sheet_to_json(sheet, {
+                                header: 1,
+                                defval: '',
+                                blankrows: false,
+                                raw: false
+                            });
+                            if (Array.isArray(sheetRows) && sheetRows.length > 0) {
+                                allRows.push(sheetRows);
+                            }
+                        });
+                    } catch (_) {
+                        allRows = [parseCSVRowsFallback(buffer)];
+                    }
+                } else {
+                    allRows = [parseCSVRowsFallback(buffer)];
+                }
+
+                if (allRows.length === 0 || allRows.every(r => r.length === 0)) {
+                    showToast("Não foi possível ler dados na planilha.", "error");
+                    event.target.value = '';
+                    return;
+                }
+
+                const replaceExisting = document.getElementById('replaceOnImportCheckbox')?.checked;
+                const hasOnlyDemoTasks = tasks.length > 0 && tasks.every(t => String(t.id).startsWith('demo-'));
+
+                const parsedNewTasks = [];
+                let skippedDuplicates = 0;
+                let firstImportedDay = null;
+
+                allRows.forEach((rows, sheetIdx) => {
+                    if (!rows || rows.length === 0) return;
+
+                    const firstCols = rows[0].map(cell => String(cell ?? '').trim());
+                    const colMap = detectColumnMapping(firstCols);
+                    const startIndex = colMap.hasHeader ? 1 : 0;
+
+                    for (let i = startIndex; i < rows.length; i++) {
+                        const cols = rows[i].map(cell => String(cell ?? '').trim());
+                        if (cols.every(c => !c)) continue;
+
+                        const rawDay = colMap.day >= 0 ? cols[colMap.day] : cols[0];
+                        const rawClient = colMap.client >= 0 ? cols[colMap.client] : '';
+                        const rawCategory = colMap.category >= 0 ? cols[colMap.category] : '';
+                        const rawTitle = colMap.title >= 0 ? cols[colMap.title] : '';
+                        const rawPriority = colMap.priority >= 0 ? cols[colMap.priority] : '';
+                        const rawStatus = colMap.status >= 0 ? cols[colMap.status] : '';
+                        const rawNotes = colMap.notes >= 0 ? cols[colMap.notes] : '';
+
+                        let startTime = '09:00';
+                        let endTime = '10:00';
+
+                        if (colMap.start >= 0 && cols[colMap.start]) {
+                            startTime = parseTimeCell(cols[colMap.start], '09:00');
+                            endTime = colMap.end >= 0 && cols[colMap.end]
+                                ? parseTimeCell(cols[colMap.end], minutesToHHMM(timeToMinutes(startTime) + 60))
+                                : minutesToHHMM(timeToMinutes(startTime) + 60);
+                        } else if (colMap.range >= 0 && cols[colMap.range]) {
+                            const parsedRange = parseTimeRangeCell(cols[colMap.range]);
+                            if (parsedRange) {
+                                startTime = parsedRange.start;
+                                endTime = parsedRange.end;
+                            }
+                        }
+
+                        const dayOfWeek = parseDayName(rawDay);
+                        const client = (rawClient || 'Rotina Geral').trim();
+                        const title = (rawTitle || 'Bloco de Atividade').trim();
+                        const category = normalizeCategory(rawCategory, title, client);
+                        const isPrioritized = normalizeText(rawPriority).includes('alta') || normalizeText(rawPriority).includes('prioridade');
+                        const isCompleted = normalizeText(rawStatus).includes('conclu');
+                        const notes = (rawNotes || '').trim();
+
+                        if (!rawClient && !rawTitle) continue;
+
+                        const poolToCheck = (replaceExisting || hasOnlyDemoTasks)
+                            ? parsedNewTasks
+                            : [...tasks, ...parsedNewTasks];
+
+                        const isDuplicate = poolToCheck.some(t =>
+                            t.dayOfWeek === dayOfWeek &&
+                            t.client.toLowerCase() === client.toLowerCase() &&
+                            t.title.toLowerCase() === title.toLowerCase() &&
+                            t.startTime === startTime &&
+                            t.endTime === endTime
+                        );
+
+                        if (isDuplicate) {
+                            skippedDuplicates++;
+                            continue;
+                        }
+
+                        if (firstImportedDay === null) {
+                            firstImportedDay = dayOfWeek;
+                        }
+
+                        parsedNewTasks.push({
+                            id: 'xls-' + Date.now() + '-' + sheetIdx + '-' + i,
+                            dayOfWeek,
+                            client,
+                            title,
+                            category,
+                            startTime,
+                            endTime,
+                            notes,
+                            status: isCompleted ? 'completed' : 'pending',
+                            prioritized: isPrioritized,
+                            alarmActive: true,
+                            lastTriggeredDate: null,
+                            lastStatusDate: isCompleted ? getLocalDateStr(new Date()) : null
+                        });
+                    }
+                });
+
+                event.target.value = '';
+
+                if (parsedNewTasks.length > 0) {
+                    if (replaceExisting || hasOnlyDemoTasks) {
+                        tasks = parsedNewTasks;
+                        activeClientFilter = 'ALL';
+                        activePlatformFilter = 'ALL';
+                    } else {
+                        tasks = [...tasks, ...parsedNewTasks];
+                    }
+
+                    const todayHasImported = tasks.some(t => t.dayOfWeek === selectedDay);
+                    if (!todayHasImported && firstImportedDay !== null) {
+                        selectedDay = firstImportedDay;
+                        document.getElementById('dayInput').value = String(selectedDay);
+                    }
+
+                    saveTasks();
+                    renderAll();
+                    updateNextAlarmBanner(new Date());
+                    closeExcelModal();
+                    const extra = skippedDuplicates > 0 ? ` (${skippedDuplicates} duplicada(s) ignorada(s))` : '';
+                    showToast(`${parsedNewTasks.length} bloco(s) importado(s) com sucesso${extra}!`, "success");
+                } else if (skippedDuplicates > 0) {
+                    closeExcelModal();
+                    showToast("Todos os blocos desta planilha já estavam na agenda.", "info");
+                } else {
+                    showToast("Nenhuma linha válida com Conta/Canal e Tarefa encontrada na planilha.", "error");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ==========================================
+        // TOAST DE NOTIFICAÇÃO
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const msgEl = document.getElementById('toastMessage');
+
+            msgEl.textContent = message;
+
+            const styles = {
+                success: 'ph-fill ph-check-circle text-emerald-400 text-lg shrink-0',
+                warning: 'ph-fill ph-warning-circle text-amber-400 text-lg shrink-0',
+                error: 'ph-fill ph-x-circle text-rose-400 text-lg shrink-0',
+                info: 'ph-fill ph-info text-violet-400 text-lg shrink-0'
+            };
+            icon.className = styles[type] || styles.info;
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
